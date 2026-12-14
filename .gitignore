@@ -1,0 +1,61 @@
+# ---------- зависимости и сборка ----------
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# ---------- секреты ----------
+# .env содержит JWT-секреты, пароль БД и API-ключи — в git нельзя никогда
+.env
+.env.*
+!.env.example
+!.env.template
+
+# ---------- сертификаты ----------
+# публичный CA-бандл остаётся в репозитории (нужен для GigaChat),
+# но приватные ключи, если когда-нибудь появятся, игнорируем
+certs/*.key
+certs/*.pfx
+certs/*.p12
+certs/*.pem
+!certs/russian-ca-bundle.pem
+
+# ---------- файлы пользователей ----------
+# картинки из генераций живут только на сервере
+uploads/*
+!uploads/.gitkeep
+
+# ---------- логи ----------
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---------- prisma ----------
+# сгенерированный клиент пересоздаётся через `npx prisma generate`,
+# схема и миграции остаются в репозитории
+prisma/generated/
+
+# ---------- тесты ----------
+coverage/
+.nyc_output/
+
+# ---------- мусор ОС ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- IDE ----------
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.sublime-workspace
+
+# ---------- локальные конфиги ИИ-ассистентов ----------
+# если захочешь шарить их между машинами — удали эти три строки
+.agents/
+.claude/
+.windsurf/
