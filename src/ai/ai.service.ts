@@ -23,6 +23,20 @@ export class AiService {
   }
 
   async getGeneration(gen: ServiceGetGenDto): Promise<any> {
+    // Проверка: userId должен быть передан
+    if (!gen.user_id) {
+      throw new BadRequestException('Не указан идентификатор пользователя');
+    }
+
+    // Проверка: пользователь должен существовать
+    const user = await this.prisma.user.findUnique({
+      where: { id: gen.user_id }
+    });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
     let chat: any;
 
     if (!gen.chat_id) {
