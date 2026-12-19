@@ -36,7 +36,7 @@ export class ZTurboAdapter {
                     },
                     body: JSON.stringify({
                         prompt: prompt.text,
-                        with: 1024,
+                        width: 1024,
                         height: 1024,
                         wait: true
                     }),
@@ -65,7 +65,7 @@ export class ZTurboAdapter {
                 data: {
                     chatId: chat.id,
                     from: 'assistant',
-                    text: data.choices[0].message.content,
+                    text: "Изображение сгенерировано",
                     type: 'IMAGE'
                 }
             });
@@ -102,7 +102,7 @@ export class ZTurboAdapter {
         const response = await fetch(
             url,
             {
-                method: "POST",
+                method: "GET",
                 headers: {
                     'Content-Type': 'image/png'
                 }

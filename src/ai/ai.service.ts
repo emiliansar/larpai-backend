@@ -185,17 +185,25 @@ export class AiService {
       try {
         console.log(`Пробую сделать запрос... ${srv.baseUrl}`);
         const response = await fetch(
-          `${srv.baseUrl}${srv.healthEndpoint}`
+            `${srv.baseUrl}${srv.healthEndpoint}`,
+            {
+                signal: AbortSignal.timeout(5000)
+            }
         );
 
         if (response.ok) {
-          console.log(`Сервер ответил Response OK: ${srv.baseUrl}`);
+          console.log(`Сервер ответил Response OK: ${srv.healthEndpoint}`);
           return srv;
         }
 
         console.log(`Сервер не ответил: ${srv.baseUrl}`);
-      } catch {
-        console.log(`Catch поймал: Сервер не ответил: ${srv.baseUrl}`);
+      } catch (error: any) {
+        console.error('Ошибка проверки сервера:', {
+          url: `${srv.baseUrl}${srv.healthEndpoint}`,
+          message: error.message,
+          cause: error.cause?.message,
+          code: error.cause?.code,
+        });
       }
     }
 
