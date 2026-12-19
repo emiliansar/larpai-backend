@@ -5,18 +5,16 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { QwenAdapter } from './adapters/qwen.adapter';
 import { Message, ModelServer } from 'prisma/generated/client';
 import { GigaChatAdapter } from './adapters/gigachat.adapter';
+import { ZTurboAdapter } from './adapters/zturbo.adapter';
 
 @Injectable()
 export class AiService {
   constructor(
     private prisma: PrismaService,
     private qwenAdapter: QwenAdapter,
-    private gigaChatAdapter: GigaChatAdapter
+    private gigaChatAdapter: GigaChatAdapter,
+    private zTurboAdapter: ZTurboAdapter
   ) {}
-
-  // private readonly adapters: object = {
-  //   "QwenAdapter": this.qwenAdapter
-  // };
 
   InfoMsg(): string {
     return 'This action returns info message of AI';
@@ -25,6 +23,7 @@ export class AiService {
   async getGeneration(gen: ServiceGetGenDto): Promise<any> {
     // Проверка: userId должен быть передан
     if (!gen.user_id) {
+      console.log('Идентификатор пользователя не передан');
       throw new BadRequestException('Не указан идентификатор пользователя');
     }
 
@@ -34,8 +33,11 @@ export class AiService {
     });
 
     if (!user) {
+      console.log("Такого пользователя не существует");
       throw new NotFoundException('Пользователь не найден');
     }
+
+    console.log("Пользователь найден");
 
     let chat: any;
 
@@ -46,6 +48,7 @@ export class AiService {
           title: 'Новый чат',
         }
       });
+      console.log("Создан новый чат");
     } else {
       chat = await this.prisma.chat.findUnique({
         where: {
@@ -53,11 +56,15 @@ export class AiService {
           userId: gen.user_id
         }
       });
+      console.log("Поиск чата");
     }
 
     if (!chat || !chat.id) {
+      console.log("Не нашёл чат ил его нет");
       throw new NotFoundException("Чата не существует или он вам не принадлежит");
     }
+
+    console.log("Нашёл чат");
 
     await this.prisma.message.create({
       data: {
@@ -67,11 +74,15 @@ export class AiService {
       }
     });
 
+    console.log("Создал сообщение пользователя")
+
     const model = await this.prisma.model.findUnique({
       where: {
         modelName: gen.model
       }
     });
+
+    console.log("Нашёл модель ИИ");
 
     const servers = await this.prisma.modelServer.findMany({
       where: {
@@ -80,7 +91,11 @@ export class AiService {
       }
     });
 
+    console.log("Взял список серверов");
+
     const srv = await this.healthCheck(servers);
+
+    console.log(`Нашёл подходящий сервер: ${srv.baseUrl}`);
 
     let message: Message;
 
@@ -102,7 +117,16 @@ export class AiService {
         );
         console.log('Adapter returned:', message);
         return message;
+      case 'ZTurboAdapter':
+        message = await this.zTurboAdapter.generate(
+          gen,
+          srv,
+          chat
+        );
+        console.log('Adapter returned:', message);
+        return message;
       default:
+        console.log("Такого адаптера нет: " + srv.adapterType);
         throw new BadRequestException(`Адаптер ${srv.adapterType} не поддерживается`);
     }
 
@@ -154,22 +178,28 @@ export class AiService {
 
     for (const srv of servers) {
       if (!srv.healthEndpoint) {
+        console.log(`Нашёл облачный сервер: ${srv.baseUrl}`);
         return srv;
       }
 
       try {
+        console.log(`Пробую сделать запрос... ${srv.baseUrl}`);
         const response = await fetch(
           `${srv.baseUrl}${srv.healthEndpoint}`
         );
 
         if (response.ok) {
+          console.log(`Сервер ответил Response OK: ${srv.baseUrl}`);
           return srv;
         }
+
+        console.log(`Сервер не ответил: ${srv.baseUrl}`);
       } catch {
-        // Этот сервер недоступен, проверяем следующий
+        console.log(`Catch поймал: Сервер не ответил: ${srv.baseUrl}`);
       }
     }
 
+    console.log("Ни один сервер для этой модели не доступен");
     throw new ServiceUnavailableException('Ни один сервер для этой модели не доступен. Попробуйте другую');
   }
 }
