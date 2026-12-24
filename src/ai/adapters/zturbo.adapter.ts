@@ -66,14 +66,17 @@ export class ZTurboAdapter {
                     chatId: chat.id,
                     from: 'assistant',
                     text: "Изображение сгенерировано",
-                    type: 'IMAGE'
-                }
-            });
+                    type: 'IMAGE',
 
-            const image = await this.prisma.image.create({
-                data: {
-                    messageId: message.id,
-                    fileName: `${data.id}.png`
+                    images: {
+                        create: {
+                            fileName: `${data.id}.png`
+                        }
+                    }
+                },
+
+                include: {
+                    images: true
                 }
             });
 
